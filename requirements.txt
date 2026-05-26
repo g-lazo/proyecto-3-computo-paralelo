@@ -1,0 +1,15 @@
+# Dependencias del DRIVER (lo que corre en tu Mac y se conecta al cluster).
+#
+# IMPORTANTE: la version de Ray del cliente DEBE coincidir con la del cluster (2.9.0),
+# de lo contrario ray.init("ray://...") falla por incompatibilidad de protocolo.
+#
+# Recomendado: Python 3.11 en el Mac para empatar con la imagen rayproject/ray:2.9.0-py311.
+
+ray[default,tune]==2.9.0
+pandas>=2.0,<2.2
+pyarrow>=12.0
+scikit-learn==1.3.2
+matplotlib>=3.7
+seaborn>=0.12
+optuna>=3.4
+numpy>=1.24,<2.0
