@@ -120,7 +120,7 @@ def dashboard_principal(analisis, df, catalogo):
     """Figura 2x2 con seaborn."""
     sns.set_theme(style="whitegrid")
     fig, ax = plt.subplots(2, 2, figsize=(16, 12))
-    fig.suptitle("Siniestros viales en Mexico (ATUS-INEGI) - Analisis distribuido",
+    fig.suptitle("Siniestros viales en México (ATUS-INEGI) — Análisis distribuido",
                  fontsize=16, fontweight="bold")
 
     # (1) Top 10 estados por % graves con barras de error del bootstrap.
@@ -134,30 +134,30 @@ def dashboard_principal(analisis, df, catalogo):
     ax[0, 0].barh(nombres, medias, xerr=[err_lo, err_hi], color="#c0392b",
                   capsize=4, ecolor="#2c3e50")
     ax[0, 0].invert_yaxis()
-    ax[0, 0].set_title("Top 10 estados (mas accidentes): % graves con IC95% (bootstrap)")
+    ax[0, 0].set_title("Top 10 estados (más accidentes): % graves con IC95% (bootstrap)")
     ax[0, 0].set_xlabel("% de siniestros graves")
 
     # (2) Accidentes por hora.
     por_hora = df["id_hora"].dropna().astype(int).value_counts().sort_index()
     sns.barplot(x=por_hora.index, y=por_hora.values, ax=ax[0, 1], color="#2980b9")
-    ax[0, 1].set_title("Accidentes por hora del dia")
+    ax[0, 1].set_title("Accidentes por hora del día")
     ax[0, 1].set_xlabel("Hora")
     ax[0, 1].set_ylabel("Accidentes")
 
     # (3) Top 5 causas.
     top_causas = df["causaacc"].astype(str).value_counts().head(5)
     sns.barplot(x=top_causas.values, y=top_causas.index, ax=ax[1, 0], color="#27ae60")
-    ax[1, 0].set_title("Top 5 causas de accidente (codigo)")
+    ax[1, 0].set_title("Top 5 causas de accidente (código)")
     ax[1, 0].set_xlabel("Accidentes")
 
-    # (4) Proporcion por clasificacion oficial (CLASACC, 3 categorias).
+    # (4) Proporcion por clasificacion oficial (CLASACC).
     conteo_clas = df["clasacc"].astype(str).str.strip().value_counts()
     ax[1, 1].pie(conteo_clas.values, labels=conteo_clas.index, autopct="%1.1f%%",
                  startangle=90, colors=sns.color_palette("Set2", len(conteo_clas)))
-    ax[1, 1].set_title("Proporcion por clasificacion (CLASACC)")
+    ax[1, 1].set_title("Proporción por clasificación (CLASACC)")
 
     fig.tight_layout(rect=[0, 0, 1, 0.96])
-    ruta = os.path.join(DIR_GRAFICAS, "dashboard_2x2.png")
+    ruta = os.path.join(DIR_GRAFICAS, "analisis_panel_general.png")
     fig.savefig(ruta, dpi=120)
     plt.close(fig)
     print(f"  -> {ruta}")
@@ -178,10 +178,10 @@ def grafica_top_municipios(df, municipios, compuesta, entidades):
         valores.append(int(n))
     fig, ax = plt.subplots(figsize=(11, 6))
     sns.barplot(x=valores, y=etiquetas, ax=ax, color="#8e44ad")
-    ax.set_title("Top 10 municipios con mas accidentes")
+    ax.set_title("Top 10 municipios con más accidentes")
     ax.set_xlabel("Accidentes")
     fig.tight_layout()
-    ruta = os.path.join(DIR_GRAFICAS, "top_municipios.png")
+    ruta = os.path.join(DIR_GRAFICAS, "analisis_top_municipios.png")
     fig.savefig(ruta, dpi=120)
     plt.close(fig)
     print(f"  -> {ruta}")
@@ -203,7 +203,7 @@ def grafica_top_fatalidad(analisis, entidades):
     ax.set_title("Top 10 estados por tasa de fatalidad (% accidentes Fatal)")
     ax.set_xlabel("% Fatal")
     fig.tight_layout()
-    ruta = os.path.join(DIR_GRAFICAS, "top_fatalidad.png")
+    ruta = os.path.join(DIR_GRAFICAS, "analisis_top_fatalidad.png")
     fig.savefig(ruta, dpi=120)
     plt.close(fig)
     print(f"  -> {ruta}")
@@ -221,12 +221,46 @@ def grafica_tendencia_anual(df):
     fig, ax = plt.subplots(figsize=(12, 6))
     for col in prop.columns:
         ax.plot(prop.index, prop[col], marker="o", label=col)
-    ax.set_title("Tendencia anual: % por clasificacion (CLASACC)")
-    ax.set_xlabel("Anio")
+    ax.set_title("Tendencia anual: % por clasificación de gravedad (CLASACC)")
+    ax.set_xlabel("Año")
     ax.set_ylabel("% de accidentes")
-    ax.legend(title="CLASACC")
+    ax.legend(title="Clasificación")
     fig.tight_layout()
-    ruta = os.path.join(DIR_GRAFICAS, "tendencia_anual.png")
+    ruta = os.path.join(DIR_GRAFICAS, "analisis_tendencia_anual.png")
+    fig.savefig(ruta, dpi=120)
+    plt.close(fig)
+    print(f"  -> {ruta}")
+
+
+def grafica_metricas_modelo(metricas, entidades):
+    """Muestra los 32 modelos en UNA figura: F1 (barras) y accuracy (puntos) por estado,
+    ordenados por F1, con linea de referencia del modelo nacional. Asi se ve de un vistazo
+    en que estados el modelo predice mejor o peor."""
+    por_estado = metricas.get("por_estado", [])
+    if not por_estado:
+        return
+    pe = sorted(por_estado, key=lambda r: r["f1"], reverse=True)
+    nombres = [nombre_estado(r["estado"], entidades) for r in pe]
+    f1 = [r["f1"] for r in pe]
+    acc = [r["accuracy"] for r in pe]
+    nacional = metricas.get("modelo_nacional", {})
+
+    fig, ax = plt.subplots(figsize=(10, 9))
+    y = list(range(len(nombres)))
+    ax.barh(y, f1, color="#2e86c1", label="F1 (gravedad)")
+    ax.scatter(acc, y, color="#e67e22", zorder=3, s=25, label="Accuracy")
+    ax.set_yticks(y)
+    ax.set_yticklabels(nombres, fontsize=8)
+    ax.invert_yaxis()
+    if "f1" in nacional:
+        ax.axvline(nacional["f1"], ls="--", color="gray",
+                   label=f"F1 nacional ({nacional['f1']:.2f})")
+    ax.set_xlim(0, 1)
+    ax.set_xlabel("Puntuación (0–1)")
+    ax.set_title(f"Desempeño del modelo por estado ({len(pe)} modelos RandomForest)")
+    ax.legend(loc="lower right")
+    fig.tight_layout()
+    ruta = os.path.join(DIR_GRAFICAS, "modelo_desempeno_por_estado.png")
     fig.savefig(ruta, dpi=120)
     plt.close(fig)
     print(f"  -> {ruta}")
@@ -238,37 +272,54 @@ def grafica_matriz_confusion(metricas):
     sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
                 xticklabels=["No grave", "Grave"],
                 yticklabels=["No grave", "Grave"], ax=ax)
-    ax.set_title("Matriz de confusion global (modelos por estado)")
-    ax.set_xlabel("Prediccion")
+    ax.set_title("Matriz de confusión global (modelos por estado)")
+    ax.set_xlabel("Predicción")
     ax.set_ylabel("Real")
     fig.tight_layout()
-    ruta = os.path.join(DIR_GRAFICAS, "matriz_confusion.png")
+    ruta = os.path.join(DIR_GRAFICAS, "modelo_matriz_confusion.png")
     fig.savefig(ruta, dpi=120)
     plt.close(fig)
     print(f"  -> {ruta}")
 
 
-def grafica_speedups(bench_pre, analisis):
-    """Speedup Ray vs secuencial en las etapas distribuidas (01 y 02)."""
-    etapas, valores = [], []
+def grafica_rendimiento(bench_pre, analisis):
+    """Compara TIEMPOS: Pandas secuencial (referencia) vs Ray distribuido, por etapa.
+    Mostrar los segundos deja claro contra que se compara (Pandas) y quien gana."""
+    etapas, t_seq, t_dist, speedups = [], [], [], []
     if bench_pre:
         etapas.append("Preproceso\n(01, Ray Data)")
-        valores.append(bench_pre["speedup"])
+        t_seq.append(bench_pre["t_pandas"])
+        t_dist.append(bench_pre["t_ray"])
+        speedups.append(bench_pre["speedup"])
     if analisis and "benchmark" in analisis:
-        etapas.append("Analisis\n(02, @ray.remote)")
-        valores.append(analisis["benchmark"]["speedup"])
+        b = analisis["benchmark"]
+        etapas.append("Análisis\n(02, @ray.remote)")
+        t_seq.append(b["t_secuencial"])
+        t_dist.append(b["t_distribuido"])
+        speedups.append(b["speedup"])
     if not etapas:
         return
-    fig, ax = plt.subplots(figsize=(8, 5))
-    barras = sns.barplot(x=etapas, y=valores, ax=ax, palette="viridis")
-    ax.axhline(1.0, ls="--", color="gray", label="sin aceleracion (1x)")
-    for i, v in enumerate(valores):
-        ax.text(i, v, f"{v:.2f}x", ha="center", va="bottom", fontweight="bold")
-    ax.set_title("Speedup: secuencial vs distribuido por etapa")
-    ax.set_ylabel("Speedup (x)")
+
+    x = np.arange(len(etapas))
+    ancho = 0.38
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    ax.bar(x - ancho / 2, t_seq, ancho, label="Pandas secuencial (referencia)", color="#95a5a6")
+    ax.bar(x + ancho / 2, t_dist, ancho, label="Ray distribuido", color="#27ae60")
+    ax.set_xticks(x)
+    ax.set_xticklabels(etapas)
+    ax.set_ylabel("Tiempo (segundos) — menos es mejor")
+    ax.set_title("Rendimiento: Pandas secuencial (referencia) vs Ray distribuido")
     ax.legend()
+    tope = max(max(t_seq), max(t_dist))
+    for i in range(len(etapas)):
+        ax.text(x[i] - ancho / 2, t_seq[i], f"{t_seq[i]:.1f}s", ha="center", va="bottom", fontsize=8)
+        ax.text(x[i] + ancho / 2, t_dist[i], f"{t_dist[i]:.1f}s", ha="center", va="bottom", fontsize=8)
+        rotulo = f"Ray {speedups[i]:.2f}x" + ("  (más rápido)" if speedups[i] >= 1 else "  (más lento)")
+        ax.text(x[i], tope * 1.10, rotulo, ha="center", fontweight="bold",
+                color=("#1e8449" if speedups[i] >= 1 else "#c0392b"), fontsize=9)
+    ax.set_ylim(0, tope * 1.22)
     fig.tight_layout()
-    ruta = os.path.join(DIR_GRAFICAS, "speedups.png")
+    ruta = os.path.join(DIR_GRAFICAS, "rendimiento_ray_vs_pandas.png")
     fig.savefig(ruta, dpi=120)
     plt.close(fig)
     print(f"  -> {ruta}")
@@ -295,8 +346,9 @@ def main():
     grafica_top_municipios(df, municipios, mun_compuesta, entidades)
     grafica_tendencia_anual(df)
     if metricas:
+        grafica_metricas_modelo(metricas, entidades)
         grafica_matriz_confusion(metricas)
-    grafica_speedups(bench_pre, analisis)
+    grafica_rendimiento(bench_pre, analisis)
 
     print(f"\nGraficas en {DIR_GRAFICAS}")
 
