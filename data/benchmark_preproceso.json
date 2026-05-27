@@ -1,0 +1,7 @@
+{
+  "etapa": "preproceso",
+  "t_pandas": 7.218,
+  "t_ray": 16.194,
+  "speedup": 0.446,
+  "registros": 2982637
+}

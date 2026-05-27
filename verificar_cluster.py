@@ -14,7 +14,7 @@ Uso:
 
 import ray
 
-DIRECCION_RAY = "ray://localhost:10001"
+DIRECCION_RAY = "auto"  # driver corre DENTRO del head (./run.sh) y se une al cluster
 
 
 def main():

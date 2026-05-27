@@ -9,9 +9,9 @@ Produce en /data/graficas/:
   - matriz_confusion.png: matriz de confusion global del modelo.
   - speedups.png        : speedups comparativos de las 3 etapas.
 
-Usa Ray Data para leer el Parquet (lectura distribuida) y luego matplotlib/seaborn
-en el driver para dibujar. Si hay catalogo de entidades, hace JOIN; si no, usa el
-catalogo INEGI embebido (claves 1-32) para mostrar nombres reales.
+Lee el Parquet con pandas (SIN Ray; el dashboard solo muestra resultados) y dibuja con
+matplotlib/seaborn. Si hay catalogo de entidades, hace JOIN; si no, usa el catalogo
+INEGI embebido (claves 1-32) para mostrar nombres reales.
 """
 
 import os
@@ -23,14 +23,12 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
 import pandas as pd
-import ray
 
-DIRECCION_RAY = "ray://localhost:10001"
-RUTA_CLUSTER = "/data"
 RUTA_LOCAL = os.environ.get("ATUS_DATA_DIR", "./data")
 
-PARQUET = f"{RUTA_CLUSTER}/atus_limpio_parquet"
+PARQUET = os.path.join(RUTA_LOCAL, "atus_limpio_parquet")
 DIR_GRAFICAS = os.path.join(RUTA_LOCAL, "graficas")
+DIR_CATALOGOS = os.path.join(RUTA_LOCAL, "catalogos")
 
 # Catalogo INEGI de entidades federativas (clave -> nombre).
 ENTIDADES = {
@@ -49,23 +47,64 @@ def titulo(texto):
     print("\n" + "=" * 70 + f"\n{texto}\n" + "=" * 70)
 
 
-def cargar_catalogo():
-    """Si existe ./data/catalogo_entidades.csv (cols clave/id + nombre) lo usa;
-    si no, devuelve el catalogo INEGI embebido."""
-    ruta = os.path.join(RUTA_LOCAL, "catalogo_entidades.csv")
-    if os.path.isfile(ruta):
-        try:
-            cat = pd.read_csv(ruta, encoding="latin1")
-            col_id = next(c for c in cat.columns if "ent" in c.lower() or "clave" in c.lower())
-            col_nom = next(c for c in cat.columns if "nom" in c.lower())
-            return {int(r[col_id]): str(r[col_nom]) for _, r in cat.iterrows()}
-        except Exception as e:  # noqa: BLE001
-            print(f"  (No se pudo leer catalogo externo: {e}; uso el embebido)")
-    return ENTIDADES
+def _buscar_col(columnas, *claves):
+    """Encuentra una columna por nombre (sin distinguir mayusculas)."""
+    for clave in claves:
+        for c in columnas:
+            if c.lower() == clave.lower():
+                return c
+    return None
 
 
-def nombre_estado(clave, catalogo):
-    return catalogo.get(int(clave), f"Edo {clave}")
+def cargar_entidades():
+    """JOIN id_entidad -> nom_entidad desde catalogos/tc_entidad.csv (utf-8).
+    Si el archivo falta, usa el catalogo INEGI embebido."""
+    ruta = os.path.join(DIR_CATALOGOS, "tc_entidad.csv")
+    if not os.path.isfile(ruta):
+        print(f"  AVISO: no se encontro {ruta}; uso catalogo embebido.")
+        return dict(ENTIDADES)
+    cat = pd.read_csv(ruta, encoding="utf-8")
+    col_id = _buscar_col(cat.columns, "id_entidad", "cve_ent", "entidad")
+    col_nom = _buscar_col(cat.columns, "nom_entidad", "nom_ent", "nombre")
+    mapa = {int(r[col_id]): str(r[col_nom]) for _, r in cat.iterrows()}
+    print(f"  Catalogo entidades: {len(mapa)} estados desde tc_entidad.csv")
+    return mapa
+
+
+def cargar_municipios():
+    """JOIN id_municipio -> nom_municipio desde catalogos/tc_municipio.csv (utf-8).
+    Si el catalogo trae id_entidad, la clave es (id_entidad, id_municipio) para
+    desambiguar municipios con el mismo id en distintos estados.
+    Devuelve (mapa, usa_clave_compuesta)."""
+    ruta = os.path.join(DIR_CATALOGOS, "tc_municipio.csv")
+    if not os.path.isfile(ruta):
+        print(f"  AVISO: no se encontro {ruta}; los municipios se mostraran por ID.")
+        return None, False
+    cat = pd.read_csv(ruta, encoding="utf-8")
+    col_mun = _buscar_col(cat.columns, "id_municipio", "cve_mun", "municipio")
+    col_nom = _buscar_col(cat.columns, "nom_municipio", "nom_mun", "nombre")
+    col_ent = _buscar_col(cat.columns, "id_entidad", "cve_ent", "entidad")
+    mapa = {}
+    for _, r in cat.iterrows():
+        nombre = str(r[col_nom])
+        if col_ent is not None:
+            mapa[(int(r[col_ent]), int(r[col_mun]))] = nombre
+        else:
+            mapa[int(r[col_mun])] = nombre
+    clave = "(id_entidad, id_municipio)" if col_ent is not None else "id_municipio"
+    print(f"  Catalogo municipios: {len(mapa)} entradas (clave {clave})")
+    return mapa, col_ent is not None
+
+
+def nombre_estado(clave, entidades):
+    return entidades.get(int(clave), f"Edo {clave}")
+
+
+def nombre_municipio(ent, mun, municipios, compuesta):
+    if municipios is None:
+        return f"Mun {int(mun)}"
+    clave = (int(ent), int(mun)) if compuesta else int(mun)
+    return municipios.get(clave, f"Mun {int(mun)}")
 
 
 def leer_json(nombre):
@@ -111,15 +150,83 @@ def dashboard_principal(analisis, df, catalogo):
     ax[1, 0].set_title("Top 5 causas de accidente (codigo)")
     ax[1, 0].set_xlabel("Accidentes")
 
-    # (4) Proporcion de gravedad.
-    graves = int(df["es_grave"].sum())
-    no_graves = int(len(df) - graves)
-    ax[1, 1].pie([no_graves, graves], labels=["No graves", "Graves"],
-                 autopct="%1.1f%%", colors=["#95a5a6", "#e74c3c"], startangle=90)
-    ax[1, 1].set_title("Proporcion de gravedad")
+    # (4) Proporcion por clasificacion oficial (CLASACC, 3 categorias).
+    conteo_clas = df["clasacc"].astype(str).str.strip().value_counts()
+    ax[1, 1].pie(conteo_clas.values, labels=conteo_clas.index, autopct="%1.1f%%",
+                 startangle=90, colors=sns.color_palette("Set2", len(conteo_clas)))
+    ax[1, 1].set_title("Proporcion por clasificacion (CLASACC)")
 
     fig.tight_layout(rect=[0, 0, 1, 0.96])
     ruta = os.path.join(DIR_GRAFICAS, "dashboard_2x2.png")
+    fig.savefig(ruta, dpi=120)
+    plt.close(fig)
+    print(f"  -> {ruta}")
+
+
+def grafica_top_municipios(df, municipios, compuesta, entidades):
+    """Top 10 municipios con mas accidentes, con nombres reales (JOIN catalogo)."""
+    conteo = (
+        df.dropna(subset=["id_entidad", "id_municipio"])
+          .groupby(["id_entidad", "id_municipio"]).size()
+          .sort_values(ascending=False).head(10)
+    )
+    etiquetas, valores = [], []
+    for (ent, mun), n in conteo.items():
+        nom_mun = nombre_municipio(ent, mun, municipios, compuesta)
+        nom_ent = nombre_estado(ent, entidades)
+        etiquetas.append(f"{nom_mun} ({nom_ent})")
+        valores.append(int(n))
+    fig, ax = plt.subplots(figsize=(11, 6))
+    sns.barplot(x=valores, y=etiquetas, ax=ax, color="#8e44ad")
+    ax.set_title("Top 10 municipios con mas accidentes")
+    ax.set_xlabel("Accidentes")
+    fig.tight_layout()
+    ruta = os.path.join(DIR_GRAFICAS, "top_municipios.png")
+    fig.savefig(ruta, dpi=120)
+    plt.close(fig)
+    print(f"  -> {ruta}")
+
+
+def grafica_top_fatalidad(analisis, entidades):
+    """Top 10 estados por TASA de fatalidad (% Fatal), no por volumen.
+    Solo estados con volumen suficiente para que el % sea representativo."""
+    por_estado = list(analisis["por_estado"].values())
+    candidatos = [r for r in por_estado if r.get("total_accidentes", 0) >= 1000]
+    if len(candidatos) < 10:
+        candidatos = por_estado
+    top = sorted(candidatos, key=lambda r: r.get("pct_fatal", 0), reverse=True)[:10]
+    nombres = [nombre_estado(r["estado"], entidades) for r in top]
+    valores = [r.get("pct_fatal", 0) for r in top]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    sns.barplot(x=valores, y=nombres, ax=ax, color="#922b21")
+    ax.invert_yaxis()
+    ax.set_title("Top 10 estados por tasa de fatalidad (% accidentes Fatal)")
+    ax.set_xlabel("% Fatal")
+    fig.tight_layout()
+    ruta = os.path.join(DIR_GRAFICAS, "top_fatalidad.png")
+    fig.savefig(ruta, dpi=120)
+    plt.close(fig)
+    print(f"  -> {ruta}")
+
+
+def grafica_tendencia_anual(df):
+    """Tendencia 1997-2024: % de accidentes por clasificacion (CLASACC) por anio."""
+    d = df.copy()
+    d["anio"] = pd.to_numeric(d["anio"], errors="coerce")
+    d = d.dropna(subset=["anio"])
+    d["anio"] = d["anio"].astype(int)
+    d["clasacc"] = d["clasacc"].astype(str).str.strip()
+    tabla = d.groupby(["anio", "clasacc"]).size().unstack(fill_value=0)
+    prop = tabla.div(tabla.sum(axis=1), axis=0) * 100
+    fig, ax = plt.subplots(figsize=(12, 6))
+    for col in prop.columns:
+        ax.plot(prop.index, prop[col], marker="o", label=col)
+    ax.set_title("Tendencia anual: % por clasificacion (CLASACC)")
+    ax.set_xlabel("Anio")
+    ax.set_ylabel("% de accidentes")
+    ax.legend(title="CLASACC")
+    fig.tight_layout()
+    ruta = os.path.join(DIR_GRAFICAS, "tendencia_anual.png")
     fig.savefig(ruta, dpi=120)
     plt.close(fig)
     print(f"  -> {ruta}")
@@ -141,17 +248,15 @@ def grafica_matriz_confusion(metricas):
     print(f"  -> {ruta}")
 
 
-def grafica_speedups(bench_pre, analisis, metricas):
+def grafica_speedups(bench_pre, analisis):
+    """Speedup Ray vs secuencial en las etapas distribuidas (01 y 02)."""
     etapas, valores = [], []
     if bench_pre:
-        etapas.append("Preproceso\n(01)")
+        etapas.append("Preproceso\n(01, Ray Data)")
         valores.append(bench_pre["speedup"])
-    if analisis:
-        etapas.append("Analisis\n(02)")
+    if analisis and "benchmark" in analisis:
+        etapas.append("Analisis\n(02, @ray.remote)")
         valores.append(analisis["benchmark"]["speedup"])
-    if metricas:
-        etapas.append("ML por estado\n(03)")
-        valores.append(metricas["benchmark"]["speedup"])
     if not etapas:
         return
     fig, ax = plt.subplots(figsize=(8, 5))
@@ -170,30 +275,30 @@ def grafica_speedups(bench_pre, analisis, metricas):
 
 
 def main():
-    titulo("04 - DASHBOARD DE RESULTADOS")
+    titulo("04 - DASHBOARD DE RESULTADOS (sin Ray; solo lectura y graficas)")
     os.makedirs(DIR_GRAFICAS, exist_ok=True)
-    ray.init(address=DIRECCION_RAY)
-    try:
-        print(f"Nodos: {len(ray.nodes())}")
-        catalogo = cargar_catalogo()
-        df = ray.data.read_parquet(PARQUET).to_pandas()  # lectura distribuida
-        print(f"Registros leidos: {len(df):,}")
+    entidades = cargar_entidades()
+    municipios, mun_compuesta = cargar_municipios()
+    df = pd.read_parquet(PARQUET)  # lectura local con pandas (Parquet eficiente)
+    for col in ["id_entidad", "id_municipio"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    print(f"Registros leidos: {len(df):,}")
 
-        analisis = leer_json("resultados_analisis.json")
-        metricas = leer_json("metricas_modelo.json")
-        bench_pre = leer_json("benchmark_preproceso.json")
+    analisis = leer_json("resultados_analisis.json")
+    metricas = leer_json("metricas_modelo.json")
+    bench_pre = leer_json("benchmark_preproceso.json")
 
-        titulo("Generando graficas")
-        if analisis:
-            dashboard_principal(analisis, df, catalogo)
-        if metricas:
-            grafica_matriz_confusion(metricas)
-        grafica_speedups(bench_pre, analisis, metricas)
+    titulo("Generando graficas")
+    if analisis:
+        dashboard_principal(analisis, df, entidades)
+        grafica_top_fatalidad(analisis, entidades)
+    grafica_top_municipios(df, municipios, mun_compuesta, entidades)
+    grafica_tendencia_anual(df)
+    if metricas:
+        grafica_matriz_confusion(metricas)
+    grafica_speedups(bench_pre, analisis)
 
-        print(f"\nGraficas en {DIR_GRAFICAS}")
-    finally:
-        ray.shutdown()
-        print("Conexion al cluster cerrada.")
+    print(f"\nGraficas en {DIR_GRAFICAS}")
 
 
 if __name__ == "__main__":

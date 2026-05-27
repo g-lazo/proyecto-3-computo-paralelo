@@ -4,8 +4,12 @@
 Analisis estadistico de siniestros viales, UNA TAREA POR ESTADO en paralelo.
 
 POR QUE ES DISTRIBUIDO:
-  - El DataFrame limpio se coloca UNA vez en el object store con ray.put().
-    Ray lo comparte (zero-copy) con cualquier nodo que ejecute una tarea.
+  - El DataFrame limpio se coloca UNA vez en el object store con ray.put() y se
+    pasa por referencia a las tareas. OJO: un DataFrame con columnas de texto NO
+    se comparte zero-copy; cada worker DESERIALIZA su propia copia al recibirlo.
+    Por eso cargar_datos() lo recorta a 8 columnas + dtypes 'category'
+    (964 MB -> ~150 MB): con 6 CPUs hay hasta 6 copias vivas a la vez y a 964 MB
+    c/u (~5.8 GB) el OOM killer del kernel mata los workers (SYSTEM_ERROR).
   - Cada @ray.remote analiza un estado distinto; el scheduler de Ray reparte
     esas 32 tareas entre head + workers segun CPUs libres.
   - El bootstrap (re-muestreo con reemplazo) tambien se distribuye: una tarea
@@ -23,7 +27,7 @@ import numpy as np
 import pandas as pd
 import ray
 
-DIRECCION_RAY = "ray://localhost:10001"
+DIRECCION_RAY = "auto"  # driver corre DENTRO del head (./run.sh) y se une al cluster
 RUTA_CLUSTER = "/data"
 RUTA_LOCAL = os.environ.get("ATUS_DATA_DIR", "./data")
 
@@ -31,6 +35,8 @@ PARQUET = f"{RUTA_CLUSTER}/atus_limpio_parquet"
 SALIDA = os.path.join(RUTA_LOCAL, "resultados_analisis.json")
 
 N_BOOTSTRAP = 400  # muestras bootstrap por estado (300-500 recomendado)
+
+CLASES_LEVES = {"sólo daños", "solo daños", "sólo danos", "solo danos"}
 
 
 def titulo(texto):
@@ -56,6 +62,9 @@ def analizar_estado(df, estado):
     n = len(sub)
     if n == 0:
         return None
+    clas = sub["clasacc"].astype(str).str.strip().str.lower()
+    muertos = float(sub["total_muertos"].sum())
+    heridos = float(sub["total_heridos"].sum())
     return {
         "estado": int(estado),
         "total_accidentes": int(n),
@@ -63,6 +72,12 @@ def analizar_estado(df, estado):
         "hora_pico": _moda(sub["id_hora"]),
         "causa_top": _moda(sub["causaacc"]),
         "mes_top": _moda(sub["id_mes"]),
+        # Metricas basadas en la clasificacion oficial CLASACC.
+        "pct_fatal": float((clas == "fatal").mean() * 100),
+        "pct_no_fatal": float((clas == "no fatal").mean() * 100),
+        "pct_solo_danos": float(clas.isin(CLASES_LEVES).mean() * 100),
+        # Indice de gravedad ponderado: muertos pesan mas que heridos.
+        "indice_gravedad": float((muertos + 0.3 * heridos) / n),
     }
 
 
@@ -94,9 +109,19 @@ def cargar_datos():
     df = ray.data.read_parquet(PARQUET).to_pandas()
     df = df.dropna(subset=["id_entidad"])
     df["id_entidad"] = df["id_entidad"].astype(int)
-    for col in ["id_hora", "id_mes"]:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
+    for col in ["id_hora", "id_mes", "total_heridos", "total_muertos"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
     df["es_grave"] = pd.to_numeric(df["es_grave"], errors="coerce").fillna(0).astype(int)
+    df["clasacc"] = df["clasacc"].astype(str)
+    # Recorte a las columnas que usa el analisis + dtypes 'category' para las de
+    # texto. El df pasa de ~964 MB a ~150 MB en memoria; como cada tarea recibe
+    # una copia propia del df (no es zero-copy con columnas de texto), esto evita
+    # que 6 copias simultaneas (~5.8 GB) saturen la VM y disparen el OOM killer.
+    cols = ["id_entidad", "clasacc", "causaacc", "id_hora", "id_mes",
+            "total_heridos", "total_muertos", "es_grave"]
+    df = df[cols].copy()
+    for c in ["clasacc", "causaacc"]:
+        df[c] = df[c].astype("category")
     return df
 
 
@@ -117,10 +142,11 @@ def main():
         print(f"Secuencial: {len(sec)} estados en {t_seq:.2f}s")
 
         # ---------- Distribuido (Ray remote) ----------
+        # CADA tarea recibe SOLO la rebanada de su estado (~n/32 filas), no el df entero:
+        # asi un worker nunca carga los 3M de registros (evita OOM en nodos chicos).
         titulo("Analisis distribuido (@ray.remote, una tarea por estado)")
-        df_ref = ray.put(df)  # se sube UNA vez; las tareas lo comparten
         t0 = time.perf_counter()
-        futuros = [analizar_estado_remoto.remote(df_ref, e) for e in estados]
+        futuros = [analizar_estado_remoto.remote(df[df["id_entidad"] == e], e) for e in estados]
         dist = [r for r in ray.get(futuros) if r]
         t_dist = time.perf_counter() - t0
         print(f"Distribuido: {len(dist)} estados en {t_dist:.2f}s")
@@ -132,7 +158,7 @@ def main():
         titulo(f"Bootstrap distribuido (top 10 estados, {N_BOOTSTRAP} muestras c/u)")
         top10 = sorted(dist, key=lambda r: r["total_accidentes"], reverse=True)[:10]
         estados_top = [r["estado"] for r in top10]
-        futuros_bs = [bootstrap_estado_remoto.remote(df_ref, e, N_BOOTSTRAP)
+        futuros_bs = [bootstrap_estado_remoto.remote(df[df["id_entidad"] == e], e, N_BOOTSTRAP)
                       for e in estados_top]
         bs = ray.get(futuros_bs)
         bootstrap_top10 = {str(b["estado"]): b for b in bs}

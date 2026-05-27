@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Datos crudos del INEGI (grandes, descargables) y parquet (regenerable): NO se versionan.
+# (los comentarios van en su propia linea; git NO admite comentarios inline)
+data/*.csv
+data/atus_limpio_parquet/
+data/ray_tune/
+data/.DS_Store
+
+# SI se versionan (chicos, muestran resultados para revision del repo):
+#   - data/graficas/*.png   graficas del modelo y analisis
+#   - data/*.json           metricas, resultados, benchmark
+#   - data/catalogos/*.csv  catalogos de entidad/municipio (subcarpeta, no la toca data/*.csv)
+
+# Ray / temporales
+/tmp/ray/
+ray_results/

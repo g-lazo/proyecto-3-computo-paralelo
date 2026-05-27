@@ -1,0 +1,20 @@
+[project]
+name = "atus-ray-distribuido"
+version = "0.1.0"
+description = "Analisis distribuido de siniestros viales ATUS-INEGI con Ray + Docker"
+readme = "README.md"
+# Python 3.11 para empatar con la imagen rayproject/ray:2.9.0-py311.
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    # La version de Ray del cliente DEBE coincidir con la del cluster (2.9.0).
+    "ray[default,tune]==2.9.0",
+    # Ray 2.9 (client + dashboard/serve) NO funciona con pydantic 2.x.
+    "pydantic<2",
+    "pandas>=2.0,<2.2",
+    "pyarrow>=12.0",
+    "scikit-learn==1.3.2",
+    "matplotlib>=3.7",
+    "seaborn>=0.12",
+    "optuna>=3.4",
+    "numpy>=1.24,<2.0",
+]

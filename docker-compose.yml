@@ -2,35 +2,56 @@
 #
 # Arquitectura: 1 head + 2 workers = 3 nodos independientes.
 # Cada contenedor es un nodo Ray REAL (raylet + object store + namespace de red propios).
-# Por eso esto es computo DISTRIBUIDO y no solo paralelo en una sola maquina.
 #
-# Apple Silicon (M1/M2/M3): la imagen oficial es amd64, por eso 'platform: linux/amd64'
-#   (Docker la emula con Rosetta/QEMU; funciona, un poco mas lento).
-#   Si existe el tag aarch64 para tu version, puedes usar 'rayproject/ray:2.9.0-py311-aarch64'
-#   y quitar la linea 'platform' para correr nativo y mas rapido.
-# Si el tag '-py311' no estuviera disponible, usa simplemente 'rayproject/ray:2.9.0'.
+# Imagen: se construye desde ./Dockerfile (base rayproject/ray:2.9.0-py311 + deps del
+#   driver preinstaladas + pydantic<2). ray-head hace 'build: .' y la etiqueta como
+#   proyecto-ray:local; los workers reutilizan esa imagen. Primera vez: 'docker compose build'.
+#
+# IPs ESTATICAS (red 'raynet'): cada nodo tiene UNA sola IP fija. Asi 'hostname -i',
+#   la autodeteccion de Ray (get_node_ip_address) y --node-ip-address coinciden todas.
+#   Sin esto, en el head 'hostname -i' difiere de la IP autodetectada y el raylet queda
+#   registrado con una IP que el driver/proxier no encuentra ("found raylets ... none
+#   match this node's IP").
+#
+# Apple Silicon (M1/M2/M3): imagen NATIVA arm64 (FROM ...-aarch64 en el Dockerfile),
+#   sin 'platform' -> corre nativo, rapido y estable (sin emulacion amd64).
 
 name: atus-ray-cluster
 
+networks:
+  raynet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+          gateway: 172.28.0.1
+
 services:
   ray-head:
-    image: rayproject/ray:2.9.0-py311
-    platform: linux/amd64
+    build: .                      # imagen custom con deps preinstaladas (ver Dockerfile)
+    image: proyecto-ray:local
     container_name: ray-head
     hostname: ray-head
-    # /dev/shm grande: Ray usa memoria compartida para su object store (Plasma).
-    # El default de Docker (64MB) es insuficiente para millones de registros.
-    shm_size: "2.5gb"
+    shm_size: "2.5gb"             # object store de Ray (Plasma) usa /dev/shm
+    networks:
+      raynet:
+        ipv4_address: 172.28.0.10
     ports:
       - "8265:8265"     # Dashboard de Ray  -> http://localhost:8265
       - "10001:10001"   # Ray Client server -> ray.init("ray://localhost:10001")
       - "6379:6379"     # GCS (Global Control Store)
     volumes:
-      - ./data:/data    # misma carpeta vista por el Mac (./data) y por los nodos (/data)
+      - ./data:/data       # misma carpeta vista por el Mac (./data) y por los nodos (/data)
+      - .:/scripts         # repo montado (util para inspeccionar dentro del head)
     environment:
       - RAY_DISABLE_DOCKER_CPU_WARNING=1
+      # No matar tareas por "OOM": la memoria alta es page-cache reclamable (no RAM real).
+      # El kernel libera la cache bajo presion. NO sube la RAM del cluster.
+      - RAY_memory_monitor_refresh_ms=0
+    # --node-ip-address con la IP estatica: el raylet se registra con esa IP exacta.
     command: >
       ray start --head
+      --node-ip-address=172.28.0.10
       --port=6379
       --dashboard-host=0.0.0.0
       --dashboard-port=8265
@@ -38,20 +59,21 @@ services:
       --num-cpus=2
       --object-store-memory=1000000000
       --block
-    # Los workers esperan a que el head este sano antes de arrancar.
     healthcheck:
       test: ["CMD-SHELL", "ray status >/dev/null 2>&1 || exit 1"]
       interval: 5s
       timeout: 10s
       retries: 30
-      start_period: 10s
+      start_period: 15s
 
   ray-worker-1:
-    image: rayproject/ray:2.9.0-py311
-    platform: linux/amd64
+    image: proyecto-ray:local
     container_name: ray-worker-1
     hostname: ray-worker-1
     shm_size: "2.5gb"
+    networks:
+      raynet:
+        ipv4_address: 172.28.0.11
     depends_on:
       ray-head:
         condition: service_healthy
@@ -59,18 +81,25 @@ services:
       - ./data:/data
     environment:
       - RAY_DISABLE_DOCKER_CPU_WARNING=1
+      # No matar tareas por "OOM": la memoria alta es page-cache reclamable (no RAM real).
+      # El kernel libera la cache bajo presion. NO sube la RAM del cluster.
+      - RAY_memory_monitor_refresh_ms=0
     command: >
-      ray start --address=ray-head:6379
+      ray start
+      --address=172.28.0.10:6379
+      --node-ip-address=172.28.0.11
       --num-cpus=2
       --object-store-memory=1000000000
       --block
 
   ray-worker-2:
-    image: rayproject/ray:2.9.0-py311
-    platform: linux/amd64
+    image: proyecto-ray:local
     container_name: ray-worker-2
     hostname: ray-worker-2
     shm_size: "2.5gb"
+    networks:
+      raynet:
+        ipv4_address: 172.28.0.12
     depends_on:
       ray-head:
         condition: service_healthy
@@ -78,8 +107,13 @@ services:
       - ./data:/data
     environment:
       - RAY_DISABLE_DOCKER_CPU_WARNING=1
+      # No matar tareas por "OOM": la memoria alta es page-cache reclamable (no RAM real).
+      # El kernel libera la cache bajo presion. NO sube la RAM del cluster.
+      - RAY_memory_monitor_refresh_ms=0
     command: >
-      ray start --address=ray-head:6379
+      ray start
+      --address=172.28.0.10:6379
+      --node-ip-address=172.28.0.12
       --num-cpus=2
       --object-store-memory=1000000000
       --block

@@ -1,0 +1,460 @@
+{
+  "meta": {
+    "registros": 2982637,
+    "estados": 32,
+    "n_bootstrap": 400
+  },
+  "por_estado": {
+    "1": {
+      "estado": 1,
+      "total_accidentes": 33634,
+      "porcentaje_graves": 26.306713444728548,
+      "hora_pico": 21,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.786882321460427,
+      "pct_no_fatal": 24.51983112326812,
+      "pct_solo_danos": 73.44353927573289,
+      "indice_gravedad": 0.11333769400011892
+    },
+    "2": {
+      "estado": 2,
+      "total_accidentes": 111839,
+      "porcentaje_graves": 15.035899820277363,
+      "hora_pico": 15,
+      "causa_top": "Conductor",
+      "mes_top": 1,
+      "pct_fatal": 0.6312645856990853,
+      "pct_no_fatal": 14.404635234578278,
+      "pct_solo_danos": 84.96410017972264,
+      "indice_gravedad": 0.0639186688006867
+    },
+    "3": {
+      "estado": 3,
+      "total_accidentes": 33217,
+      "porcentaje_graves": 20.904958304482644,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 0.8188578137700575,
+      "pct_no_fatal": 20.086100490712585,
+      "pct_solo_danos": 79.09203118884909,
+      "indice_gravedad": 0.08674172863292891
+    },
+    "4": {
+      "estado": 4,
+      "total_accidentes": 28463,
+      "porcentaje_graves": 22.088325194111654,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 3,
+      "pct_fatal": 0.96616660225556,
+      "pct_no_fatal": 21.122158591856095,
+      "pct_solo_danos": 77.71492815233813,
+      "indice_gravedad": 0.09469135368724309
+    },
+    "5": {
+      "estado": 5,
+      "total_accidentes": 97460,
+      "porcentaje_graves": 22.820644366919762,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 3,
+      "pct_fatal": 0.7161912579519804,
+      "pct_no_fatal": 22.104453108967782,
+      "pct_solo_danos": 76.61194336137903,
+      "indice_gravedad": 0.1060609480812641
+    },
+    "6": {
+      "estado": 6,
+      "total_accidentes": 45390,
+      "porcentaje_graves": 24.52963207755012,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 0.5265476977307777,
+      "pct_no_fatal": 24.00308437981934,
+      "pct_solo_danos": 75.43732099581406,
+      "indice_gravedad": 0.09198281559814939
+    },
+    "7": {
+      "estado": 7,
+      "total_accidentes": 36008,
+      "porcentaje_graves": 15.191068651410797,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.6635192179515663,
+      "pct_no_fatal": 13.527549433459232,
+      "pct_solo_danos": 72.51721839591202,
+      "indice_gravedad": 0.08867196178626972
+    },
+    "8": {
+      "estado": 8,
+      "total_accidentes": 214963,
+      "porcentaje_graves": 20.37094755841703,
+      "hora_pico": 15,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.0090108530305215,
+      "pct_no_fatal": 19.36193670538651,
+      "pct_solo_danos": 79.33923512418416,
+      "indice_gravedad": 0.09250894339956178
+    },
+    "9": {
+      "estado": 9,
+      "total_accidentes": 69469,
+      "porcentaje_graves": 22.998747642833493,
+      "hora_pico": 8,
+      "causa_top": "Conductor",
+      "mes_top": 10,
+      "pct_fatal": 2.521988224963653,
+      "pct_no_fatal": 20.476759417869843,
+      "pct_solo_danos": 77.0012523571665,
+      "indice_gravedad": 0.1046797852279434
+    },
+    "10": {
+      "estado": 10,
+      "total_accidentes": 65818,
+      "porcentaje_graves": 28.978394967941902,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.2245890182017076,
+      "pct_no_fatal": 27.75380594974019,
+      "pct_solo_danos": 70.701024035978,
+      "indice_gravedad": 0.13301680391382295
+    },
+    "11": {
+      "estado": 11,
+      "total_accidentes": 143938,
+      "porcentaje_graves": 27.98913421056288,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 0.9726409982075616,
+      "pct_no_fatal": 27.016493212355318,
+      "pct_solo_danos": 71.84482207617168,
+      "indice_gravedad": 0.11421306395809305
+    },
+    "12": {
+      "estado": 12,
+      "total_accidentes": 50839,
+      "porcentaje_graves": 23.047266862054723,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.0248037923641298,
+      "pct_no_fatal": 22.02246306969059,
+      "pct_solo_danos": 73.37477133696572,
+      "indice_gravedad": 0.10123723912744154
+    },
+    "13": {
+      "estado": 13,
+      "total_accidentes": 33134,
+      "porcentaje_graves": 9.265407134665299,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 11,
+      "pct_fatal": 0.7907285567694815,
+      "pct_no_fatal": 8.474678577895817,
+      "pct_solo_danos": 80.09295587613931,
+      "indice_gravedad": 0.04430796161043037
+    },
+    "14": {
+      "estado": 14,
+      "total_accidentes": 150343,
+      "porcentaje_graves": 16.63662425254252,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.6362584224074284,
+      "pct_no_fatal": 15.00036583013509,
+      "pct_solo_danos": 81.32204359364918,
+      "indice_gravedad": 0.08497967979885994
+    },
+    "15": {
+      "estado": 15,
+      "total_accidentes": 140198,
+      "porcentaje_graves": 16.214924606627772,
+      "hora_pico": 15,
+      "causa_top": "Conductor",
+      "mes_top": 3,
+      "pct_fatal": 1.495741736686686,
+      "pct_no_fatal": 14.719182869941083,
+      "pct_solo_danos": 83.63243412887488,
+      "indice_gravedad": 0.07877145180387737
+    },
+    "16": {
+      "estado": 16,
+      "total_accidentes": 122702,
+      "porcentaje_graves": 21.853759514922334,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.4156248471907547,
+      "pct_no_fatal": 20.43813466773158,
+      "pct_solo_danos": 77.17722612508354,
+      "indice_gravedad": 0.10097634920376196
+    },
+    "17": {
+      "estado": 17,
+      "total_accidentes": 72740,
+      "porcentaje_graves": 23.530382183117954,
+      "hora_pico": 19,
+      "causa_top": "Conductor",
+      "mes_top": 3,
+      "pct_fatal": 0.8578498762716524,
+      "pct_no_fatal": 22.672532306846303,
+      "pct_solo_danos": 76.42287599670058,
+      "indice_gravedad": 0.09811108056090183
+    },
+    "18": {
+      "estado": 18,
+      "total_accidentes": 15682,
+      "porcentaje_graves": 30.76775921438592,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 3,
+      "pct_fatal": 2.2764953449815075,
+      "pct_no_fatal": 28.491263869404413,
+      "pct_solo_danos": 66.61140160693789,
+      "indice_gravedad": 0.14158270628746333
+    },
+    "19": {
+      "estado": 19,
+      "total_accidentes": 604465,
+      "porcentaje_graves": 6.089020869694689,
+      "hora_pico": 15,
+      "causa_top": "Conductor",
+      "mes_top": 10,
+      "pct_fatal": 0.29480615089376555,
+      "pct_no_fatal": 5.794214718800923,
+      "pct_solo_danos": 93.79269271173682,
+      "indice_gravedad": 0.0255359698245556
+    },
+    "20": {
+      "estado": 20,
+      "total_accidentes": 81300,
+      "porcentaje_graves": 12.011070110701107,
+      "hora_pico": 23,
+      "causa_top": "Certificado cero",
+      "mes_top": 10,
+      "pct_fatal": 0.5867158671586716,
+      "pct_no_fatal": 11.424354243542435,
+      "pct_solo_danos": 56.924969249692495,
+      "indice_gravedad": 0.05475276752767527
+    },
+    "21": {
+      "estado": 21,
+      "total_accidentes": 90584,
+      "porcentaje_graves": 13.06632517883953,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.8822308575465865,
+      "pct_no_fatal": 11.184094321292944,
+      "pct_solo_danos": 77.73668639053254,
+      "indice_gravedad": 0.069713194383114
+    },
+    "22": {
+      "estado": 22,
+      "total_accidentes": 92735,
+      "porcentaje_graves": 10.119156736938589,
+      "hora_pico": 15,
+      "causa_top": "Conductor",
+      "mes_top": 3,
+      "pct_fatal": 1.2670512751388365,
+      "pct_no_fatal": 8.852105461799752,
+      "pct_solo_danos": 89.79565428371166,
+      "indice_gravedad": 0.053909527147247525
+    },
+    "23": {
+      "estado": 23,
+      "total_accidentes": 50651,
+      "porcentaje_graves": 38.24998519278988,
+      "hora_pico": 18,
+      "causa_top": "Conductor",
+      "mes_top": 3,
+      "pct_fatal": 1.332648911176482,
+      "pct_no_fatal": 36.917336281613395,
+      "pct_solo_danos": 61.75001480721013,
+      "indice_gravedad": 0.17503899231999367
+    },
+    "24": {
+      "estado": 24,
+      "total_accidentes": 49707,
+      "porcentaje_graves": 14.56132939022673,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.5732190637133603,
+      "pct_no_fatal": 12.988110326513368,
+      "pct_solo_danos": 81.84360351660732,
+      "indice_gravedad": 0.07128774619268916
+    },
+    "25": {
+      "estado": 25,
+      "total_accidentes": 60623,
+      "porcentaje_graves": 50.46434521551226,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 3,
+      "pct_fatal": 3.3485640763406628,
+      "pct_no_fatal": 47.1157811391716,
+      "pct_solo_danos": 49.48121999901028,
+      "indice_gravedad": 0.24073536446563187
+    },
+    "26": {
+      "estado": 26,
+      "total_accidentes": 161999,
+      "porcentaje_graves": 14.301940135432933,
+      "hora_pico": 14,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 0.9537095907999431,
+      "pct_no_fatal": 13.348230544632992,
+      "pct_solo_danos": 84.57706529052649,
+      "indice_gravedad": 0.06385409786480163
+    },
+    "27": {
+      "estado": 27,
+      "total_accidentes": 20377,
+      "porcentaje_graves": 19.752662315355547,
+      "hora_pico": 18,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 1.0305736860185504,
+      "pct_no_fatal": 18.722088629336998,
+      "pct_solo_danos": 79.8105707415223,
+      "indice_gravedad": 0.09718309859154929
+    },
+    "28": {
+      "estado": 28,
+      "total_accidentes": 108428,
+      "porcentaje_graves": 16.575054413989008,
+      "hora_pico": 15,
+      "causa_top": "Conductor",
+      "mes_top": 10,
+      "pct_fatal": 1.095657948131479,
+      "pct_no_fatal": 15.479396465857528,
+      "pct_solo_danos": 82.61426937691371,
+      "indice_gravedad": 0.07737761463828531
+    },
+    "29": {
+      "estado": 29,
+      "total_accidentes": 21486,
+      "porcentaje_graves": 15.475193149027275,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 2.611002513264451,
+      "pct_no_fatal": 12.864190635762823,
+      "pct_solo_danos": 77.37596574513637,
+      "indice_gravedad": 0.09443358465977846
+    },
+    "30": {
+      "estado": 30,
+      "total_accidentes": 95553,
+      "porcentaje_graves": 23.12119975301665,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 0.7733927767835652,
+      "pct_no_fatal": 22.347806976233088,
+      "pct_solo_danos": 70.39234770232227,
+      "indice_gravedad": 0.10983223969943381
+    },
+    "31": {
+      "estado": 31,
+      "total_accidentes": 58199,
+      "porcentaje_graves": 43.028230725613845,
+      "hora_pico": 20,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 0.5876389628687778,
+      "pct_no_fatal": 42.440591762745065,
+      "pct_solo_danos": 55.385831371673056,
+      "indice_gravedad": 0.18170415299231946
+    },
+    "32": {
+      "estado": 32,
+      "total_accidentes": 20693,
+      "porcentaje_graves": 29.62837674575944,
+      "hora_pico": 23,
+      "causa_top": "Conductor",
+      "mes_top": 12,
+      "pct_fatal": 3.334460928816508,
+      "pct_no_fatal": 26.293915816942924,
+      "pct_solo_danos": 67.13864591890977,
+      "indice_gravedad": 0.1535398443918233
+    }
+  },
+  "bootstrap_top10": {
+    "19": {
+      "estado": 19,
+      "media": 6.087907902029068,
+      "lo": 6.028926405995384,
+      "hi": 6.148089632981231
+    },
+    "8": {
+      "estado": 8,
+      "media": 20.37193261165875,
+      "lo": 20.221561384982532,
+      "hi": 20.552048492066074
+    },
+    "26": {
+      "estado": 26,
+      "media": 14.297821282847426,
+      "lo": 14.139500861116428,
+      "hi": 14.46683312859956
+    },
+    "14": {
+      "estado": 14,
+      "media": 16.641531364945493,
+      "lo": 16.45169711925397,
+      "hi": 16.8216844149711
+    },
+    "11": {
+      "estado": 11,
+      "media": 27.99009643040754,
+      "lo": 27.74732871097278,
+      "hi": 28.191582486904082
+    },
+    "15": {
+      "estado": 15,
+      "media": 16.21272949685445,
+      "lo": 16.03232571078047,
+      "hi": 16.4026769283442
+    },
+    "16": {
+      "estado": 16,
+      "media": 21.849470668774757,
+      "lo": 21.607573633681604,
+      "hi": 22.095870482958713
+    },
+    "2": {
+      "estado": 2,
+      "media": 15.03663972317349,
+      "lo": 14.83377891433221,
+      "hi": 15.236299501962645
+    },
+    "28": {
+      "estado": 28,
+      "media": 16.58074021470469,
+      "lo": 16.373814881764858,
+      "hi": 16.782565389013907
+    },
+    "5": {
+      "estado": 5,
+      "media": 22.809975887543608,
+      "lo": 22.537348655858818,
+      "hi": 23.05781859224297
+    }
+  },
+  "benchmark": {
+    "t_secuencial": 1.841,
+    "t_distribuido": 1.583,
+    "speedup": 1.163
+  }
+}
