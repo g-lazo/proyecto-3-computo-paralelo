@@ -266,6 +266,62 @@ def grafica_metricas_modelo(metricas, entidades):
     print(f"  -> {ruta}")
 
 
+ORDEN_DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+
+
+def grafica_heatmap_hora(df):
+    """Heatmap de accidentes por hora x dia de la semana (si hay 'diasemana'; si no,
+    hora x mes). Revela los picos de riesgo (ej. viernes noche)."""
+    d = df.copy()
+    d["id_hora"] = pd.to_numeric(d["id_hora"], errors="coerce")
+    d = d.dropna(subset=["id_hora"])
+    d["id_hora"] = d["id_hora"].astype(int)
+
+    tiene_dia = "diasemana" in d.columns and d["diasemana"].astype(str).str.strip().ne("").any() \
+        and d["diasemana"].notna().any()
+    if tiene_dia:
+        d["diasemana"] = d["diasemana"].astype(str).str.strip().str.capitalize()
+        tabla = d.pivot_table(index="diasemana", columns="id_hora", aggfunc="size", fill_value=0)
+        tabla = tabla.reindex([x for x in ORDEN_DIAS if x in tabla.index])
+        ylabel, titulo_fig = "Día de la semana", "Accidentes por hora y día de la semana"
+    else:
+        d["id_mes"] = pd.to_numeric(d["id_mes"], errors="coerce")
+        tabla = d.pivot_table(index="id_mes", columns="id_hora", aggfunc="size", fill_value=0)
+        ylabel, titulo_fig = "Mes", "Accidentes por hora y mes"
+
+    fig, ax = plt.subplots(figsize=(14, 5))
+    sns.heatmap(tabla, cmap="rocket_r", ax=ax, cbar_kws={"label": "Nº de accidentes"})
+    ax.set_title(titulo_fig)
+    ax.set_xlabel("Hora del día")
+    ax.set_ylabel(ylabel)
+    fig.tight_layout()
+    ruta = os.path.join(DIR_GRAFICAS, "analisis_heatmap_hora.png")
+    fig.savefig(ruta, dpi=120)
+    plt.close(fig)
+    print(f"  -> {ruta}")
+
+
+def grafica_importancia(metricas):
+    """Importancia de cada variable para predecir la gravedad (modelo nacional)."""
+    imp = metricas.get("importancia_variables", {})
+    if not imp:
+        return
+    items = sorted(imp.items(), key=lambda kv: kv[1])
+    nombres = [k for k, _ in items]
+    valores = [v for _, v in items]
+    fig, ax = plt.subplots(figsize=(8, 5))
+    sns.barplot(x=valores, y=nombres, ax=ax, color="#16a085")
+    for i, v in enumerate(valores):
+        ax.text(v, i, f" {v:.2f}", va="center", fontsize=9)
+    ax.set_title("Importancia de variables para predecir gravedad")
+    ax.set_xlabel("Importancia (suma = 1)")
+    fig.tight_layout()
+    ruta = os.path.join(DIR_GRAFICAS, "modelo_importancia_variables.png")
+    fig.savefig(ruta, dpi=120)
+    plt.close(fig)
+    print(f"  -> {ruta}")
+
+
 def grafica_matriz_confusion(metricas):
     cm = np.array(metricas["matriz_confusion_global"])
     fig, ax = plt.subplots(figsize=(6, 5))
@@ -345,9 +401,11 @@ def main():
         grafica_top_fatalidad(analisis, entidades)
     grafica_top_municipios(df, municipios, mun_compuesta, entidades)
     grafica_tendencia_anual(df)
+    grafica_heatmap_hora(df)
     if metricas:
         grafica_metricas_modelo(metricas, entidades)
         grafica_matriz_confusion(metricas)
+        grafica_importancia(metricas)
     grafica_rendimiento(bench_pre, analisis)
 
     print(f"\nGraficas en {DIR_GRAFICAS}")

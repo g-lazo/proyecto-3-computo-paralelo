@@ -29,6 +29,11 @@ SALIDA = os.path.join(RUTA_LOCAL, "metricas_modelo.json")
 
 FEATURES = ["id_municipio", "id_hora", "id_mes", "causaacc_enc", "tipaccid_enc"]
 OBJETIVO = "es_grave"
+# Nombres legibles de las variables (para la grafica de importancia).
+NOMBRES_FEATURES = {
+    "id_municipio": "Municipio", "id_hora": "Hora", "id_mes": "Mes",
+    "causaacc_enc": "Causa", "tipaccid_enc": "Tipo de accidente",
+}
 MIN_FILAS_ESTADO = 50      # estados con menos filas se omiten
 MUESTRA_NACIONAL = 200000  # tope de filas para el modelo nacional (rapido)
 
@@ -79,10 +84,13 @@ def entrenar_nacional(df):
     clf = RandomForestClassifier(n_estimators=100, n_jobs=-1, random_state=42)
     clf.fit(Xtr, ytr)
     pred = clf.predict(Xte)
+    importancia = {NOMBRES_FEATURES[f]: float(v)
+                   for f, v in zip(FEATURES, clf.feature_importances_)}
     return {
         "accuracy": float(accuracy_score(yte, pred)),
         "f1": float(f1_score(yte, pred, zero_division=0)),
         "matriz_confusion": confusion_matrix(yte, pred, labels=[0, 1]).tolist(),
+        "importancia_variables": importancia,
     }
 
 
@@ -122,6 +130,7 @@ def main():
         "por_estado": por_estado,
         "matriz_confusion_global": cm,   # 04_dashboard.py lee esta clave
         "modelo_nacional": nacional,
+        "importancia_variables": nacional.get("importancia_variables", {}),
         "tiempo_entrenamiento_estados": round(t_estados, 3),
         "n_modelos": len(por_estado),
     }

@@ -65,7 +65,8 @@ def _plan_lectura(ruta_local):
     return nombres, None, 0
 
 # Columnas que queremos conservar (nombres canonicos) y sus posibles alias por anio.
-CANONICAS = ["id_entidad", "id_municipio", "id_hora", "id_mes", "causaacc", "tipaccid"]
+CANONICAS = ["id_entidad", "id_municipio", "id_hora", "id_mes", "causaacc",
+             "tipaccid", "diasemana"]
 ALIAS = {
     "id_entidad":   ["id_entidad", "entidad", "cve_ent"],
     "id_municipio": ["id_municipio", "municipio", "cve_mun"],
@@ -75,6 +76,8 @@ ALIAS = {
     # En el schema real 2024 la causa se llama CAUSAACCI; se renombra a 'causaacc'.
     "causaacc":     ["causaacci", "causaacc", "causa_acc", "causa"],
     "tipaccid":     ["tipaccid", "tipo_accid", "tipoaccid", "tipacc"],
+    # Dia de la semana (texto: Lunes..Domingo) para el heatmap hora x dia.
+    "diasemana":    ["diasemana", "dia_semana"],
 }
 
 # Clasificacion oficial de gravedad del INEGI (columna CLASACC).

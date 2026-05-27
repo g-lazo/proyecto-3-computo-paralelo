@@ -17,4 +17,5 @@ dependencies = [
     "seaborn>=0.12",
     "optuna>=3.4",
     "numpy>=1.24,<2.0",
+    "geopandas>=1.1.3",
 ]
